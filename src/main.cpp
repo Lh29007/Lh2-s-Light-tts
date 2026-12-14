@@ -28,7 +28,7 @@ void help(const char* p) {
 bool integer(const std::string& s, int lo, int hi) {
   if (s.empty()) return false;
   char* end=nullptr; errno=0; long n=strtol(s.c_str(),&end,10);
-  return errno==0 && end!=s.c_str() && *end=='\\0' && n>=lo && n<=hi;
+  return errno==0 && end!=s.c_str() && *end=='\0' && n>=lo && n<=hi;
 }
 int run(const std::vector<std::string>& args) {
   std::vector<char*> av; av.reserve(args.size()+1);
