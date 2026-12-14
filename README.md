@@ -9,7 +9,7 @@ Every push to `main` builds and publishes the two executables directly into this
 - `bin/armeabi-v7a/light-tts` for 32-bit ARM Android
 - `bin/arm64-v8a/light-tts` for 64-bit ARM Android
 
-After the workflow finishes, update an existing clone with `git pull`. The publishing commit uses `[skip ci]` to avoid a build loop.
+After the workflow finishes, update an existing clone with `git pull`. The CI smoke check inspects the Android ELF instead of trying to execute it on the Linux runner. The publishing commit uses `[skip ci]` to avoid a build loop.
 
 ## Backends
 
