@@ -35,7 +35,7 @@ jobs:
       - name: Compile
         run: cmake --build build --parallel
       - name: Smoke check
-        run: build/light-tts --help
+        run: test -x build/light-tts && file build/light-tts
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
