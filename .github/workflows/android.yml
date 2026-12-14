@@ -1,4 +1,4 @@
-name: Android builds
+name: Android builds and publish binaries
 
 on:
   push:
@@ -22,11 +22,9 @@ jobs:
             artifact: light-tts-android-armv7a
           - abi: arm64-v8a
             artifact: light-tts-android-arm64
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Configure with Android NDK
         run: |
           cmake -S . -B build \
@@ -34,26 +32,42 @@ jobs:
             -DANDROID_ABI="${{ matrix.abi }}" \
             -DANDROID_PLATFORM=android-24 \
             -DCMAKE_BUILD_TYPE=Release
-
       - name: Compile
         run: cmake --build build --parallel
-
-      - name: Package
-        run: |
-          mkdir -p package
-          cp build/light-tts package/light-tts
-          cp README.md package/README.md
-          tar -czf "${{ matrix.artifact }}.tar.gz" -C package .
-
-      - name: Upload artifact
+      - name: Smoke check
+        run: build/light-tts --help
+      - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: ${{ matrix.artifact }}.tar.gz
+          path: build/light-tts
           if-no-files-found: error
 
-      - name: Attach to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  publish-bin:
+    name: Update repository bin/
+    if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
-          files: ${{ matrix.artifact }}.tar.gz
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download both ABI binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Publish binaries
+        run: |
+          mkdir -p bin/armeabi-v7a bin/arm64-v8a
+          install -m 755 dist/light-tts-android-armv7a/light-tts bin/armeabi-v7a/light-tts
+          install -m 755 dist/light-tts-android-arm64/light-tts bin/arm64-v8a/light-tts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bin/
+          if git diff --cached --quiet; then
+            echo "Binaries already up to date"
+          else
+            git commit -m "chore: publish Android binaries [skip ci]"
+            git push
+          fi
