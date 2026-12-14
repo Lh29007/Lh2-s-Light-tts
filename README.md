@@ -1,79 +1,58 @@
 # Lh2's Light TTS
 
-Version **0.1.0** is a minimal offline TTS prototype for Android / Termux.
+Light TTS is a small Android/Termux command-line frontend with selectable local TTS backends.
 
-## Android builds
+## Android binaries
 
-GitHub Actions compiles two separate native executables:
+Every push to `main` builds and publishes the two executables directly into this repository:
 
-- `armeabi-v7a`: 32-bit ARM Android
-- `arm64-v8a`: 64-bit ARM Android
+- `bin/armeabi-v7a/light-tts` for 32-bit ARM Android
+- `bin/arm64-v8a/light-tts` for 64-bit ARM Android
 
-## What 0.1 does
+After the workflow finishes, update an existing clone with `git pull`. The publishing commit uses `[skip ci]` to avoid a build loop.
 
-The C++ command-line program calls the locally installed **eSpeak NG** engine to create WAV files. English is the default voice. No cloud API, Python runtime, or Docker is needed.
+## Backends
 
-> This is only the first working skeleton. It does not contain Cyn's voice yet. The future Cyn voice will require a compatible trained voice model and inference backend.
+### eSpeak NG (default)
 
-## Install on Termux
-
-Install the backend:
+Install in Termux with `pkg install espeak` and run:
 
 ```sh
-pkg install espeak-ng
+./bin/armeabi-v7a/light-tts "Hello from Light TTS"
 ```
 
-Download the artifact for your Android ABI from the Actions tab, extract it, then:
+### sherpa-onnx (Piper/VITS models)
+
+Light TTS exposes a command-line adapter for the upstream `sherpa-onnx-offline-tts` executable. Install/build that executable separately for your Android ABI, and download a compatible Piper/VITS ONNX model. The adapter does not bundle sherpa-onnx or model weights.
 
 ```sh
-chmod +x light-tts
-./light-tts "Hello! This is Light TTS."
+./bin/armeabi-v7a/light-tts --backend sherpa \
+  --model ./voice/model.onnx \
+  --tokens ./voice/tokens.txt \
+  --lexicon ./voice/lexicon.txt \
+  --output speech.wav \
+  "Hello from a neural voice"
 ```
 
-By default, this creates `speech.wav` in the current directory.
+The lexicon is optional for models that do not require one. Speaker selection is available with `--sid NUMBER`.
 
-Choose another output file or voice:
+The sherpa adapter currently targets the upstream VITS/Piper CLI arguments. eSpeak-specific `--voice`, `--speed`, and `--pitch` are not applied by the sherpa backend.
+
+## Updating
 
 ```sh
-./light-tts --output /sdcard/Download/hello.wav --voice en-us "Hello there."
+git pull
 ```
 
-List installed voices:
+Then use the binary matching the Android ABI. Check with `getprop ro.product.cpu.abi`.
 
-```sh
-espeak-ng --voices
-```
+## Important
 
-## Options
-
-```text
-light-tts [--voice VOICE] [--output FILE.wav] [--speed WPM] [--pitch 0..99] TEXT
-light-tts --help
-```
-
-Defaults: voice `en`, output `speech.wav`, speed 165 WPM, pitch 50.
-
-## Build locally
-
-Install CMake and the Android NDK, then configure for either ABI:
-
-```sh
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" -DANDROID_ABI=armeabi-v7a -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-```
-
-For the 64-bit binary, replace `armeabi-v7a` with `arm64-v8a`.
-
-## Roadmap
-
-- [x] Minimal native C++ CLI
-- [x] English default voice
-- [x] WAV output via local eSpeak NG
-- [x] Separate ARMv7a and ARM64 GitHub Actions builds
-- [ ] Model-based Cyn voice backend
-- [ ] Optional voice-conversion stage, after runtime and memory tests
-- [ ] Local API integration for Cyn Project
+- The CLI binary is compiled for Android API 24+.
+- sherpa-onnx and ONNX model files are separate dependencies and are not downloaded automatically.
+- The Redmi A3's ARMv7a compatibility does not guarantee that every neural model will run quickly or fit in memory. Start with a small Piper voice and measure it.
+- No Cyn voice is included yet. A compatible voice model and its license must be assessed separately.
 
 ## License
 
-Project source: MIT. eSpeak NG and any future voice models remain subject to their own licenses.
+Light TTS source: MIT. sherpa-onnx, eSpeak NG, and third-party voice models retain their own licenses.
